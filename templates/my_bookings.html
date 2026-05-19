@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+{% block page_title %}My Bookings{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <h1>My Bookings</h1>
+  <p>Track all your booking requests and their status</p>
+</div>
+
+<div class="two-col fade-up" style="margin-bottom:22px">
+  <div class="card">
+    <div class="card-header"><div class="card-title">📅 My Booking Calendar</div></div>
+    <div class="card-body" style="padding:0">
+      <div id="myCalendar" class="calendar-widget"></div>
+    </div>
+  </div>
+  <div>
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-btn active" onclick="setFilter('All', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('Pending', this)">⏳ Pending</button>
+      <button class="filter-btn" onclick="setFilter('Approved', this)">✅ Approved</button>
+      <button class="filter-btn" onclick="setFilter('Rejected', this)">❌ Rejected</button>
+      <button class="filter-btn" onclick="setFilter('Auto-Rejected', this)">🚫 Auto-Rejected</button>
+    </div>
+    <div style="margin-bottom:16px">
+      <a href="/book" class="btn btn-gold">+ New Booking</a>
+    </div>
+  </div>
+</div>
+
+<div class="card fade-up">
+  <div class="card-body" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Resource</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Purpose</th>
+          <th>Submitted</th>
+          <th>Status</th>
+        </tr></thead>
+        <tbody id="bookingsTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allBookings = [];
+let currentFilter = 'All';
+
+async function loadBookings() {
+  allBookings = await api('/api/bookings');
+  render();
+  initCalendar('myCalendar');
+}
+
+function render() {
+  const filtered = currentFilter === 'All' ? allBookings : allBookings.filter(b => b.status === currentFilter);
+  const tbl = document.getElementById('bookingsTbl');
+  if (!filtered.length) {
+    tbl.innerHTML = `<tr><td colspan="6">
+      <div class="empty-state"><div class="empty-icon">📭</div>
+      <p>No ${currentFilter === 'All' ? '' : currentFilter.toLowerCase() + ' '}bookings found.</p></div>
+    </td></tr>`;
+    return;
+  }
+  tbl.innerHTML = [...filtered]
+    .sort((a,c) => c.date.localeCompare(a.date))
+    .map(b => `<tr>
+      <td><strong>${b.resource}</strong></td>
+      <td>${fmtDate(b.date)}</td>
+      <td style="white-space:nowrap">${b.time_start} – ${b.time_end}</td>
+      <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.purpose}</td>
+      <td style="color:var(--muted);font-size:12.5px">${new Date(b.submitted).toLocaleDateString('en-IN')}</td>
+      <td>${badgeHtml(b.status)}</td>
+    </tr>`).join('');
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+loadBookings();
+</script>
+{% endblock %}

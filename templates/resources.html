@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Resources{% endblock %}
+{% block page_title %}Browse Resources{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <h1>Campus Resources</h1>
+  <p>Browse all available resources and check real-time availability</p>
+</div>
+
+<div class="res-grid fade-up">
+  {% for r in resources %}
+  <div class="res-card">
+    <div class="res-type">{{ r.type }}</div>
+    <div class="res-name">{{ r.name }}</div>
+    <div class="res-building">📍 {{ r.building }}</div>
+    <div class="res-desc">{{ r.description }}</div>
+    <div class="res-cap">👥 Capacity: <strong>{{ r.capacity }}</strong> seats</div>
+
+    <div class="form-group light" style="margin-bottom:8px">
+      <label>Check Availability for Date</label>
+      <input type="date" id="avDate{{ r.id }}" onchange="checkAvail('{{ r.name }}', {{ r.id }})">
+    </div>
+    <div class="avail-result" id="avResult{{ r.id }}"></div>
+
+    {% if user.role == 'user' %}
+    <div style="margin-top:14px">
+      <button class="btn btn-gold btn-sm" onclick="quickBook('{{ r.name }}')">+ Book This Resource</button>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function checkAvail(name, rid) {
+  const date = document.getElementById('avDate' + rid).value;
+  if (!date) return;
+  const d = await api(`/api/resources/availability?resource=${encodeURIComponent(name)}&date=${date}`);
+  const el = document.getElementById('avResult' + rid);
+  if (!d.booked.length) {
+    el.innerHTML = `<span class="avail-chip chip-free">✅ Fully available on ${fmtDate(date)}</span>`;
+  } else {
+    el.innerHTML = `<span class="avail-chip chip-busy">⛔ Booked slots:</span> ` +
+      d.booked.map(s => `<span class="avail-chip chip-busy">${s.ts}–${s.te}</span>`).join('');
+  }
+}
+function quickBook(name) {
+  window.location = '/book?resource=' + encodeURIComponent(name);
+}
+</script>
+{% endblock %}

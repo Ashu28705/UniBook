@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block content %}
+<div class="auth-page" id="authPage">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="logo-box">🎓</div>
+      <h1>Uni<span>Book</span></h1>
+    </div>
+    <div class="auth-tagline">
+      Smart booking for<br><strong>campus resources</strong>
+    </div>
+    <ul class="auth-features">
+      <li>Check real-time resource availability</li>
+      <li>Submit and track booking requests</li>
+      <li>Automatic conflict detection</li>
+      <li>Auto-reject for conflicting slots</li>
+      <li>Full booking history & reports</li>
+    </ul>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Welcome back ✨</h2>
+      <p class="sub">Sign in to your department account</p>
+
+      <div class="alert alert-error" id="errBox"></div>
+
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="inUser" placeholder="Enter your username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="inPass" placeholder="Enter your password" autocomplete="current-password">
+      </div>
+
+      <button class="btn btn-gold btn-full btn-lg" onclick="doLogin()">Sign In →</button>
+
+      <p class="auth-link" style="margin-top:20px">
+        Don't have an account? <a href="/signup">Create one free</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Init particles on auth page
+createParticles('#authPage');
+
+async function doLogin() {
+  const u = document.getElementById('inUser').value.trim();
+  const p = document.getElementById('inPass').value;
+  const err = document.getElementById('errBox');
+  err.style.display = 'none';
+  if (!u || !p) { showErr('Please enter username and password.'); return; }
+  try {
+    const d = await api('/api/login', 'POST', { username: u, password: p });
+    if (d.ok) {
+      showLoadingScreen('Welcome back, ' + d.name + '! Loading dashboard...');
+      setTimeout(() => { window.location = '/dashboard'; }, 2000);
+    }
+    else { showErr(d.msg || 'Invalid credentials.'); }
+  } catch(e) { showErr('Server error. Please try again.'); }
+}
+function showErr(m) {
+  const e = document.getElementById('errBox');
+  e.textContent = m; e.style.display = 'block';
+  e.style.animation = 'none'; e.offsetHeight; e.style.animation = 'fadeUp .3s ease';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+{% endblock %}

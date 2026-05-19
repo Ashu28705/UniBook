@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{% block title %}UniBook{% endblock %} — University Resource Booking</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/main.css">
+<link rel="stylesheet" href="/static/css/enhancements.css">
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if user is defined and user %}
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">🎓</div>
+    <div>
+      <div class="sb-title">UniBook</div>
+      <div class="sb-sub">Campus Booking</div>
+    </div>
+  </div>
+
+  <div class="sb-user">
+    <div class="sb-avatar">{{ user.name[0].upper() }}</div>
+    <div class="sb-userinfo">
+      <div class="sb-uname">{{ user.name }}</div>
+      <div class="sb-urole">{{ 'Administrator' if user.role == 'admin' else 'Department User' }}</div>
+    </div>
+  </div>
+
+  <nav class="sb-nav">
+    <a href="/dashboard" class="nav-item {% if request.path == '/dashboard' %}active{% endif %}">
+      <span class="nav-icon">⊞</span><span>Dashboard</span>
+    </a>
+    <a href="/resources" class="nav-item {% if request.path == '/resources' %}active{% endif %}">
+      <span class="nav-icon">🏛</span><span>Resources</span>
+    </a>
+    {% if user.role == 'user' %}
+    <a href="/book" class="nav-item {% if request.path == '/book' %}active{% endif %}">
+      <span class="nav-icon">＋</span><span>Book Resource</span>
+    </a>
+    <a href="/my-bookings" class="nav-item {% if request.path == '/my-bookings' %}active{% endif %}">
+      <span class="nav-icon">📋</span><span>My Bookings</span>
+    </a>
+    {% endif %}
+    {% if user.role == 'admin' %}
+    <a href="/approvals" class="nav-item {% if request.path == '/approvals' %}active{% endif %}">
+      <span class="nav-icon">✔</span><span>Approvals</span>
+      <span class="nav-badge" id="pendingBadge" style="display:none"></span>
+    </a>
+    <a href="/reports" class="nav-item {% if request.path == '/reports' %}active{% endif %}">
+      <span class="nav-icon">📊</span><span>Reports</span>
+    </a>
+    {% endif %}
+  </nav>
+
+  <a href="/logout" class="sb-logout">
+    <span>↩</span> Sign Out
+  </a>
+</aside>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <button class="menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+  <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+  <div class="topbar-right">
+    <div class="topbar-date" id="topDate"></div>
+  </div>
+</header>
+
+<main class="main-content">
+{% endif %}
+
+{% block content %}{% endblock %}
+
+{% if user is defined and user %}
+</main>
+{% endif %}
+
+<div class="toast-container" id="toastContainer"></div>
+<div class="app-loader-overlay" id="appLoaderOverlay">
+  <div class="loader-card">
+    <div class="loader-ring"></div>
+    <h3 id="loaderTitle">Preparing your workspace</h3>
+    <p class="loader-sub" id="loaderSub">Loading dashboard components...</p>
+  </div>
+</div>
+
+<script src="/static/js/main.js"></script>
+<script src="/static/js/calendar.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

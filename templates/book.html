@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Book Resource{% endblock %}
+{% block page_title %}Book a Resource{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <h1>New Booking Request</h1>
+  <p>Fill in the details below to submit a resource booking request</p>
+</div>
+
+<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;max-width:1000px" class="fade-up">
+  <!-- FORM CARD -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📝 Booking Details</div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-group light form-full">
+          <label>Resource</label>
+          <select id="bkRes" onchange="onResChange()">
+            <option value="">— Select a resource —</option>
+            {% for r in resources %}
+            <option value="{{ r.name }}" data-cap="{{ r.capacity }}">{{ r.name }} (Cap: {{ r.capacity }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group light">
+          <label>Date</label>
+          <input type="date" id="bkDate" onchange="checkConflict()">
+        </div>
+        <div class="form-group light">
+          <label>&nbsp;</label>
+          <div id="dateAvail" style="font-size:12.5px;margin-top:8px;color:var(--muted)">Select date to check
+            availability</div>
+        </div>
+        <div class="form-group light">
+          <label>Start Time</label>
+          <input type="time" id="bkStart" onchange="checkConflict()">
+        </div>
+        <div class="form-group light">
+          <label>End Time</label>
+          <input type="time" id="bkEnd" onchange="checkConflict()">
+        </div>
+        <div class="form-group light form-full">
+          <label>Purpose of Booking</label>
+          <textarea id="bkPurpose" placeholder="Describe the purpose of your booking…"></textarea>
+        </div>
+      </div>
+
+      <div class="conflict-warn" id="cWarn"></div>
+
+      <div style="margin-top:20px;display:flex;gap:12px">
+        <button class="btn btn-navy btn-lg" onclick="submitBooking()">Submit Request →</button>
+        <a href="/resources" class="btn btn-outline btn-lg">Cancel</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO PANEL -->
+  <div>
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-header">
+        <div class="card-title">ℹ️ How it works</div>
+      </div>
+      <div class="card-body">
+        <ol style="padding-left:18px;font-size:13.5px;color:var(--text-2);line-height:2">
+          <li>Select the resource and time</li>
+          <li>System checks for conflicts automatically</li>
+          <li>Submit your request</li>
+          <li>Admin reviews and approves/rejects</li>
+          <li>You'll see the status in My Bookings</li>
+        </ol>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">📋 Today's Booked Slots</div>
+      </div>
+      <div class="card-body" id="todaySlots">
+        <div class="empty-state" style="padding:20px">
+          <p>Select a resource and date</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Pre-select resource from URL param
+  const params = new URLSearchParams(window.location.search);
+  const preRes = params.get('resource');
+  if (preRes) {
+    const sel = document.getElementById('bkRes');
+    for (let i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === preRes) { sel.selectedIndex = i; break; }
+    }
+  }
+
+  // Set min date
+  document.getElementById('bkDate').min = new Date().toISOString().split('T')[0];
+
+  async function checkConflict() {
+    const res = document.getElementById('bkRes').value;
+    const date = document.getElementById('bkDate').value;
+    const ts = document.getElementById('bkStart').value;
+    const te = document.getElementById('bkEnd').value;
+    const warn = document.getElementById('cWarn');
+    const slotsEl = document.getElementById('todaySlots');
+
+    if (!res || !date) return;
+
+    // Load today's slots
+    const d = await api(`/api/resources/availability?resource=${encodeURIComponent(res)}&date=${date}`);
+    if (!d.booked.length) {
+      slotsEl.innerHTML = '<div class="empty-state" style="padding:20px"><div class="empty-icon">✅</div><p>No bookings on this date</p></div>';
+      document.getElementById('dateAvail').innerHTML = '<span style="color:var(--approved)">✅ Resource available</span>';
+    } else {
+      slotsEl.innerHTML = d.booked.map(s =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px">
+        <span>⛔ ${s.ts} – ${s.te}</span>
+        <span class="badge badge-pending">Booked</span>
+      </div>`
+      ).join('');
+      document.getElementById('dateAvail').innerHTML = `<span style="color:var(--pending)">⚠ ${d.booked.length} slot(s) booked</span>`;
+    }
+
+    // Check conflict
+    if (!ts || !te) { warn.style.display = 'none'; return; }
+    if (ts >= te) { warn.textContent = '⚠ End time must be after start time.'; warn.style.display = 'block'; return; }
+    const conflict = d.booked.some(s => !(te <= s.ts || ts >= s.te));
+    if (conflict) {
+      warn.textContent = '⛔ Conflict! This resource is already booked for the overlapping time.';
+      warn.style.display = 'block';
+    } else {
+      warn.style.display = 'none';
+    }
+  }
+
+  function onResChange() { checkConflict(); }
+
+  async function submitBooking() {
+    const res = document.getElementById('bkRes').value;
+    const date = document.getElementById('bkDate').value;
+    const ts = document.getElementById('bkStart').value;
+    const te = document.getElementById('bkEnd').value;
+    const purpose = document.getElementById('bkPurpose').value.trim();
+    const warn = document.getElementById('cWarn');
+
+    if (!res || !date || !ts || !te || !purpose) {
+      toast('Please fill in all fields.', 'err'); return;
+    }
+    if (ts >= te) { toast('End time must be after start time.', 'err'); return; }
+
+    const d = await api('/api/bookings', 'POST', {
+      resource: res, date, time_start: ts, time_end: te, purpose
+    });
+
+    if (d.ok) {
+      if (d.auto_rejected) {
+        toast('Slot already booked. Request was auto-rejected.', 'err');
+      } else {
+        toast('Booking submitted. Awaiting admin approval.');
+      }
+      setTimeout(() => window.location = '/my-bookings', 1200);
+    } else {
+      warn.textContent = '⛔ ' + d.msg;
+      warn.style.display = 'block';
+      toast(d.msg, 'err');
+    }
+  }
+</script>
+{% endblock %}

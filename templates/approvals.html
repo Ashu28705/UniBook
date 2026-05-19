@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Booking Approvals{% endblock %}
+{% block page_title %}Booking Approvals{% endblock %}
+{% block content %}
+<div class="page-header fade-up">
+  <h1>Booking Approvals</h1>
+  <p>Review, approve or reject department booking requests</p>
+</div>
+
+<div class="two-col fade-up" style="margin-bottom:22px">
+  <div class="card">
+    <div class="card-header"><div class="card-title">📅 All Bookings Calendar</div></div>
+    <div class="card-body" style="padding:0">
+      <div id="adminCalendar" class="calendar-widget"></div>
+    </div>
+  </div>
+  <div>
+    <div class="filter-bar" id="filterBar" style="margin-bottom:12px">
+      <button class="filter-btn active" onclick="setFilter('All', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('Pending', this)">⏳ Pending</button>
+      <button class="filter-btn" onclick="setFilter('Approved', this)">✅ Approved</button>
+      <button class="filter-btn" onclick="setFilter('Rejected', this)">❌ Rejected</button>
+      <button class="filter-btn" onclick="setFilter('Auto-Rejected', this)">🚫 Auto-Rejected</button>
+    </div>
+    <div class="card" style="padding:16px 20px;font-size:13px;color:var(--text-2);line-height:1.8">
+      <strong>ℹ️ Auto-Rejection:</strong> Bookings that conflict with existing approved/pending slots are automatically rejected. No manual action needed!
+    </div>
+  </div>
+</div>
+
+<div class="card fade-up">
+  <div class="card-body" style="padding:0">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Department</th>
+          <th>Resource</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Purpose</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr></thead>
+        <tbody id="approvalTbl"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let allBookings = [];
+let currentFilter = 'All';
+
+async function loadApprovals() {
+  allBookings = await api('/api/bookings');
+  render();
+  initCalendar('adminCalendar');
+}
+
+function render() {
+  const filtered = currentFilter === 'All' ? allBookings : allBookings.filter(b => b.status === currentFilter);
+  const tbl = document.getElementById('approvalTbl');
+  if (!filtered.length) {
+    tbl.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📭</div><p>No ${currentFilter === 'All' ? '' : currentFilter.toLowerCase() + ' '}bookings found.</p></div></td></tr>`;
+    return;
+  }
+  tbl.innerHTML = [...filtered]
+    .sort((a,c) => c.submitted.localeCompare(a.submitted))
+    .map(b => `<tr id="row-${b.id}">
+      <td><strong>${b.department}</strong></td>
+      <td>${b.resource}</td>
+      <td style="white-space:nowrap">${fmtDate(b.date)}</td>
+      <td style="white-space:nowrap">${b.time_start}–${b.time_end}</td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${b.purpose}">${b.purpose}</td>
+      <td id="status-${b.id}">${badgeHtml(b.status)}</td>
+      <td id="action-${b.id}">${b.status === 'Pending'
+        ? `<button class="btn btn-teal btn-sm" onclick="setStatus(${b.id},'Approved')">Approve</button>
+           <button class="btn btn-rose btn-sm" style="margin-left:5px" onclick="setStatus(${b.id},'Rejected')">Reject</button>`
+        : b.status === 'Auto-Rejected'
+          ? `<span style="color:var(--rejected);font-size:11px;font-style:italic">⚡ Auto-rejected</span>`
+          : `<span style="color:var(--muted);font-size:12px">—</span>`
+      }</td>
+    </tr>`).join('');
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('#filterBar .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+async function setStatus(id, status) {
+  const d = await api(`/api/bookings/${id}/status`, 'PUT', { status });
+  if (d.ok) {
+    const b = allBookings.find(x => x.id === id);
+    if (b) b.status = status;
+    document.getElementById('status-' + id).innerHTML = badgeHtml(status);
+    document.getElementById('action-' + id).innerHTML = `<span style="color:var(--muted);font-size:12px">—</span>`;
+    toast(`Booking ${status.toLowerCase()} successfully!`);
+    loadPendingBadge();
+  } else {
+    toast('Failed to update status.', 'err');
+  }
+}
+
+loadApprovals();
+</script>
+{% endblock %}

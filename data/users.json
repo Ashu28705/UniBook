@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "name": "ICT",
+    "username": "AshutoshKamboya",
+    "password": "3fe54e134f71db24da527ec57c96f33f403b40fbedd7c859bc68c19196934512",
+    "role": "user",
+    "created": "2026-03-19T23:57:57.539194"
+  },
+  {
+    "id": 2,
+    "name": "Mechanical",
+    "username": "Ashu28",
+    "password": "3fe54e134f71db24da527ec57c96f33f403b40fbedd7c859bc68c19196934512",
+    "role": "user",
+    "created": "2026-05-19T17:07:08.981198"
+  }
+]

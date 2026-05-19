@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+{% block content %}
+<div class="auth-page" id="authPage">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="logo-box">🎓</div>
+      <h1>Uni<span>Book</span></h1>
+    </div>
+    <div class="auth-tagline">
+      Join your campus<br><strong>booking system</strong>
+    </div>
+    <ul class="auth-features">
+      <li>Centralized resource management</li>
+      <li>Role-based access for departments & admins</li>
+      <li>Zero double-bookings guaranteed</li>
+      <li>Instant approval notifications</li>
+      <li>Full audit trail & booking history</li>
+    </ul>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <h2>Create Account 🚀</h2>
+      <p class="sub">Register your department or admin account</p>
+
+      <div class="alert alert-error"   id="errBox"></div>
+      <div class="alert alert-success" id="okBox"></div>
+
+      <div class="form-group">
+        <label>Full Name / Department Name</label>
+        <input type="text" id="suName" placeholder="e.g. Electronics Engineering Dept">
+      </div>
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="suUser" placeholder="Choose a unique username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="suPass" placeholder="Minimum 6 characters">
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="suPass2" placeholder="Re-enter your password">
+      </div>
+      <div class="form-group">
+        <label>Account Role</label>
+        <select id="suRole">
+          <option value="user">Department User</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+
+      <button class="btn btn-gold btn-full btn-lg" onclick="doSignup()">Create Account →</button>
+
+      <p class="auth-link">Already have an account? <a href="/">Sign in here</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+createParticles('#authPage');
+
+async function doSignup() {
+  const name  = document.getElementById('suName').value.trim();
+  const uname = document.getElementById('suUser').value.trim();
+  const pass  = document.getElementById('suPass').value;
+  const pass2 = document.getElementById('suPass2').value;
+  const role  = document.getElementById('suRole').value;
+  const err = document.getElementById('errBox');
+  const ok  = document.getElementById('okBox');
+  err.style.display = 'none'; ok.style.display = 'none';
+
+  if (!name || !uname || !pass || !pass2) { show(err, 'Please fill in all fields.'); return; }
+  if (uname.includes(' '))  { show(err, 'Username cannot contain spaces.'); return; }
+  if (pass.length < 6)      { show(err, 'Password must be at least 6 characters.'); return; }
+  if (pass !== pass2)       { show(err, 'Passwords do not match.'); return; }
+
+  try {
+    const d = await api('/api/signup', 'POST', { name, username: uname, password: pass, role });
+    if (d.ok) {
+      show(ok, '✅ Account created successfully! Redirecting to sign in…');
+      setTimeout(() => window.location = '/', 1500);
+    } else { show(err, d.msg || 'Signup failed.'); }
+  } catch(e) { show(err, 'Server error. Please try again.'); }
+}
+function show(el, msg) {
+  el.textContent = msg; el.style.display = 'block';
+  el.style.animation = 'none'; el.offsetHeight; el.style.animation = 'fadeUp .3s ease';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doSignup(); });
+</script>
+{% endblock %}
